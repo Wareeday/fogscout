@@ -307,6 +307,20 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("warning [", out)
 
+    def test_statistics(self):
+        code, out, _ = self.call("--data-dir", GAME_DATA, "--statistics",
+                                 os.path.join(DATA, "broken"))
+        self.assertEqual(code, 1)
+        self.assertIn("Statistics:", out)
+        self.assertIn("  unknown-event: 3", out)
+
+    def test_statistics_does_not_affect_json(self):
+        code, out, _ = self.call("--data-dir", GAME_DATA, "--format", "json",
+                                 "--statistics", os.path.join(DATA, "broken"))
+        data = json.loads(out)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(data), 13)
+
     def test_json(self):
         code, out, _ = self.call("--data-dir", GAME_DATA, "--format", "json",
                                  os.path.join(DATA, "broken"))
