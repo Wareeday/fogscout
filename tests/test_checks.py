@@ -311,15 +311,35 @@ class CommandLineTests(unittest.TestCase):
         code, out, _ = self.call("--data-dir", GAME_DATA, "--statistics",
                                  os.path.join(DATA, "broken"))
         self.assertEqual(code, 1)
-        self.assertIn("Statistics:", out)
-        self.assertIn("  unknown-event: 3", out)
+        summary = out.split("Statistics:\n", 1)[1]
+        self.assertEqual(summary.splitlines(), [
+            "  unknown-event: 3",
+            "  side-without-start: 2",
+            "  bad-terrain-code: 1",
+            "  duplicate-start: 1",
+            "  keep-without-castle: 1",
+            "  map-not-rectangular: 1",
+            "  missing-map-file: 1",
+            "  side-order: 1",
+            "  unknown-terrain: 1",
+            "  wml-syntax: 1",
+        ])
+
+    def test_statistics_help_says_text_only(self):
+        code, out, _ = self.call("--help")
+        self.assertEqual(code, 0)
+        self.assertIn("most findings first (text format only)",
+                      " ".join(out.split()))
 
     def test_statistics_does_not_affect_json(self):
+        broken = os.path.join(DATA, "broken")
         code, out, _ = self.call("--data-dir", GAME_DATA, "--format", "json",
-                                 "--statistics", os.path.join(DATA, "broken"))
-        data = json.loads(out)
-        self.assertEqual(code, 1)
-        self.assertEqual(len(data), 13)
+                                 broken)
+        code_with, out_with, _ = self.call(
+            "--data-dir", GAME_DATA, "--format", "json", "--statistics", broken)
+        self.assertEqual(code_with, code)
+        self.assertEqual(out_with, out)
+        self.assertEqual(len(json.loads(out_with)), 13)
 
     def test_json(self):
         code, out, _ = self.call("--data-dir", GAME_DATA, "--format", "json",
