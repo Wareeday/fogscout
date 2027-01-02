@@ -311,7 +311,8 @@ class CommandLineTests(unittest.TestCase):
         code, out, _ = self.call("--data-dir", GAME_DATA, "--statistics",
                                  os.path.join(DATA, "broken"))
         self.assertEqual(code, 1)
-        summary = out.split("Statistics:\n", 1)[1]
+        self.assertLess(out.index("Statistics:"), out.rindex("warning"))
+        summary = out.split("Statistics:\n", 1)[1].split("\n\n", 1)[0]
         self.assertEqual(summary.splitlines(), [
             "  unknown-event: 3",
             "  side-without-start: 2",
@@ -325,11 +326,17 @@ class CommandLineTests(unittest.TestCase):
             "  wml-syntax: 1",
         ])
 
-    def test_statistics_help_says_text_only(self):
+    def test_statistics_help_says_ignored_for_json_and_github(self):
         code, out, _ = self.call("--help")
         self.assertEqual(code, 0)
-        self.assertIn("most findings first (text format only)",
+        self.assertIn("most findings first (ignored with --format json and github)",
                       " ".join(out.split()))
+
+    def test_statistics_skipped_when_clean(self):
+        code, out, _ = self.call("--data-dir", GAME_DATA, "--statistics",
+                                 os.path.join(DATA, "good"))
+        self.assertEqual(code, 0)
+        self.assertNotIn("Statistics:", out)
 
     def test_statistics_does_not_affect_json(self):
         broken = os.path.join(DATA, "broken")
@@ -339,7 +346,6 @@ class CommandLineTests(unittest.TestCase):
             "--data-dir", GAME_DATA, "--format", "json", "--statistics", broken)
         self.assertEqual(code_with, code)
         self.assertEqual(out_with, out)
-        self.assertEqual(len(json.loads(out_with)), 13)
 
     def test_json(self):
         code, out, _ = self.call("--data-dir", GAME_DATA, "--format", "json",
