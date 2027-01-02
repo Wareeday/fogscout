@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "GitHub Actions (default: text)")
     parser.add_argument("--statistics", action="store_true",
                         help="print a summary of how many findings each check "
-                             "produced, most findings first (text format only)")
+                             "produced, most findings first (ignored with --format json and github)")
     parser.add_argument("--exit-zero", action="store_true",
                         help="exit with status 0 even when something is found")
     parser.add_argument("--list-checks", action="store_true",
@@ -125,18 +125,18 @@ def write_text(findings: List[Finding], out: TextIO, statistics: bool = False) -
     for f in findings:
         out.write("%s:%d:%d: %s [%s] %s\n" % (
             _display_path(f.path), f.line, f.column, f.severity, f.check, f.message))
-    if findings:
-        errors = sum(1 for f in findings if f.severity == "error")
-        warnings = len(findings) - errors
-        out.write("\n%d error%s, %d warning%s\n" % (
-            errors, "" if errors == 1 else "s", warnings, "" if warnings == 1 else "s"))
-    if statistics:
+    if statistics and findings:
         counts = {}
         for f in findings:
             counts[f.check] = counts.get(f.check, 0) + 1
         out.write("\nStatistics:\n")
         for check in sorted(counts, key=lambda check: (-counts[check], check)):
             out.write("  %s: %d\n" % (check, counts[check]))
+    if findings:
+        errors = sum(1 for f in findings if f.severity == "error")
+        warnings = len(findings) - errors
+        out.write("\n%d error%s, %d warning%s\n" % (
+            errors, "" if errors == 1 else "s", warnings, "" if warnings == 1 else "s"))
 
 
 def write_json(findings: List[Finding], out: TextIO) -> None:
