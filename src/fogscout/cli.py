@@ -46,8 +46,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="output format; github writes annotations for "
                              "GitHub Actions (default: text)")
     parser.add_argument("--statistics", action="store_true",
-                        help="print a summary of how many findings each "
-                             "check produced")
+                        help="print a summary of how many findings each check "
+                             "produced, most findings first (text format only)")
     parser.add_argument("--exit-zero", action="store_true",
                         help="exit with status 0 even when something is found")
     parser.add_argument("--list-checks", action="store_true",
@@ -135,7 +135,7 @@ def write_text(findings: List[Finding], out: TextIO, statistics: bool = False) -
         for f in findings:
             counts[f.check] = counts.get(f.check, 0) + 1
         out.write("\nStatistics:\n")
-        for check in sorted(counts):
+        for check in sorted(counts, key=lambda check: (-counts[check], check)):
             out.write("  %s: %d\n" % (check, counts[check]))
 
 
